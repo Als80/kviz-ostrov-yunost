@@ -106,6 +106,12 @@
     transition:transform .12s ease;
   }
   .btn:active{transform:scale(.97)}
+  .btn:disabled{
+    cursor:default;
+    background:linear-gradient(180deg,#3a4666,#2c3854);
+    color:#8b96b3;
+    box-shadow:none;
+  }
   .btn--ghost{
     color:var(--ink);
     background:transparent;
@@ -322,7 +328,7 @@ const QUESTIONS = [
     fact:"15:20 — поставлен 19 октября 2024 года и до сих пор не побит. Женский рекорд трассы, 18:54, держится с 2023 года."
   },
   {
-    q:"Последний старт 2026 года. Сколько человек вышло на старт?",
+    q:"Последний забег 2026 года. Сколько человек вышло на старт?",
     opts:["84","110","142"], correct:1,
     fact:"110 человек в −12 °C — 244-й старт в истории парка, и 25 волонтёров его поддержали. Самое быстрое время — 18:51."
   },
@@ -344,7 +350,7 @@ const QUESTIONS = [
   {
     q:"Сколько человек впервые финишировали на 5 вёрст в 2026 году?",
     opts:["97","269","588"], correct:2,
-    fact:"588 человек — и 46 % из них «вернувшиеся»: когда-то уже пробовали, но пришли снова именно как новички. Формат заразителен."
+    fact:"588 человек — и 46 % из них «вернувшиеся»: когда-то уже пробовали, но пришли снова именно как новички."
   },
   {
     q:"Сколько раз самый активный участник парка пробежал 5 вёрст в 2026 году?",
@@ -443,7 +449,9 @@ function renderQuestion(){
     box.appendChild(b);
   });
   $('fact').hidden = true;
-  $('btn-next').hidden = true;
+  const next = $('btn-next');
+  next.hidden = false;
+  next.disabled = true;
   window.scrollTo({top:0});
 }
 
@@ -467,7 +475,7 @@ function answer(i){
   $('fact').hidden = false;
   const next = $('btn-next');
   next.textContent = idx+1 === QUESTIONS.length ? 'Показать результат' : 'Дальше';
-  next.hidden = false;
+  next.disabled = false;
   next.scrollIntoView({behavior:'smooth', block:'nearest'});
 }
 
