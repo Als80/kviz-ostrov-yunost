@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0a1120">
-<title>Новогодний квиз · Остров Юность 2026</title>
+<title>Новогодний квиз · Остров Юность</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
@@ -54,9 +54,9 @@
   }
   /* ---------- фон: силуэт трассы ---------- */
   #route-bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-  .route-glow{fill:none;stroke:var(--gold);stroke-width:7;opacity:.09;stroke-linecap:round;stroke-linejoin:round}
-  .route-line{fill:none;stroke:var(--gold);stroke-width:4.5;opacity:.34;stroke-linecap:round;stroke-linejoin:round}
-  .fin-ring{fill:none;stroke:var(--gold);stroke-width:2;opacity:.5}
+  .route-glow{fill:none;stroke:var(--gold);stroke-width:10;opacity:.2;stroke-linecap:round;stroke-linejoin:round}
+  .route-line{fill:none;stroke:var(--gold);stroke-width:5;opacity:.58;stroke-linecap:round;stroke-linejoin:round}
+  .fin-ring{fill:none;stroke:var(--gold);stroke-width:2;opacity:.7}
   #runner-halo{animation:halo 1.6s ease-in-out infinite}
   @keyframes halo{0%,100%{opacity:.55}50%{opacity:.95}}
   /* ---------- каркас ---------- */
@@ -240,6 +240,16 @@
   .rankmsg{font-size:15.5px;line-height:1.55;color:var(--ink-dim);margin-bottom:22px}
   .rankmsg b{color:var(--ink)}
   .result-actions{display:flex;flex-direction:column;gap:10px;width:100%}
+  /* ---------- кнопка музыки ---------- */
+  .sound-btn{
+    position:fixed;z-index:40;
+    top:calc(10px + env(safe-area-inset-top));right:12px;
+    width:44px;height:44px;border-radius:50%;
+    background:var(--card);border:1px solid var(--card-border);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    font-size:19px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
 </style>
 </head>
 <body>
@@ -262,6 +272,7 @@
   </g>
 </svg>
 <div id="snow" aria-hidden="true"></div>
+<button class="sound-btn" id="btn-sound" aria-label="Включить или выключить музыку" title="Музыка">🔕</button>
 
 <!-- ================= ЭКРАН 1: ИНТРО ================= -->
 <section class="screen" id="scr-intro">
@@ -534,6 +545,76 @@ $('btn-again').addEventListener('click', startQuiz);
 })();
 
 makeSnow();
+
+/* ==================== МУЗЫКА: JINGLE BELLS ==================== */
+/* Припев «Jingle Bells» синтезируется через Web Audio — файлов не нужно.
+   Звук стартует по касанию: «Погнали» или кнопка 🔕 в углу. */
+const JINGLE = {
+  notes:[ /* [нота, длительность в четвертях] */
+    [329.63,1],[329.63,1],[329.63,2],          /* jingle bells, jingle bells */
+    [329.63,1],[392.00,1],[261.63,1.5],[293.66,.5],[329.63,3], /* jingle all the way */
+    [349.23,1],[349.23,1],[349.23,1],[349.23,1],                /* oh what fun it is */
+    [349.23,1],[329.63,1],[329.63,.5],[329.63,.5],              /* to ride */
+    [392.00,1],[392.00,1],[349.23,1],[293.66,1],                /* in a one-horse open sleigh */
+    [261.63,2]                                                 /* ...и пауза перед повтором */
+  ],
+  beat:.42
+};
+let audioCtx=null, musicGain=null, musicLoop=null, musicOn=false;
+
+function bellNote(freq, t, dur){
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type='sine'; o.frequency.value=freq;
+  const o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain(); /* колокольчик: подмешан октава верхом */
+  o2.type='triangle'; o2.frequency.value=freq*2; g2.gain.value=.3;
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(musicGain);
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(.4,t+.02);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur*1.25);
+  o.start(t); o.stop(t+dur*1.3);
+  o2.start(t); o2.stop(t+dur*1.3);
+}
+
+function scheduleJingle(){
+  let t = audioCtx.currentTime + .08;
+  for(const [f,b] of JINGLE.notes){ bellNote(f,t,b*JINGLE.beat); t += b*JINGLE.beat; }
+  t += JINGLE.beat*1.6; /* пауза между циклами */
+  musicLoop = setTimeout(scheduleJingle, (t-audioCtx.currentTime)*1000);
+}
+
+function startMusic(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    audioCtx = new AC();
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = .5;
+    musicGain.connect(audioCtx.destination);
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  if(musicOn) return;
+  musicOn = true;
+  $('btn-sound').textContent = '🔔';
+  scheduleJingle();
+}
+
+function toggleMusic(){
+  if(!audioCtx){ startMusic(); return; }
+  if(musicOn){
+    musicOn = false;
+    clearTimeout(musicLoop); musicLoop = null;
+    musicGain.gain.setTargetAtTime(0, audioCtx.currentTime, .05);
+    $('btn-sound').textContent = '🔕';
+  } else {
+    musicOn = true;
+    $('btn-sound').textContent = '🔔';
+    musicGain.gain.setTargetAtTime(.5, audioCtx.currentTime, .05);
+    if(!musicLoop) scheduleJingle();
+  }
+}
+
+$('btn-sound').addEventListener('click', toggleMusic);
+$('btn-start').addEventListener('click', startMusic);
 </script>
 </body>
 </html>
