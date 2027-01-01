@@ -561,8 +561,10 @@ const JINGLE = {
   beat:.42
 };
 let audioCtx=null, musicGain=null, musicLoop=null, musicOn=false;
+const MUSIC_VOL = 1/3; /* громкость в 3 раза тише исходной */
 const musicFile = new Audio('jingle-bells.mp3');
 musicFile.loop = true;
+musicFile.volume = MUSIC_VOL;
 
 /* Колокольчик через Web Audio — запасной вариант, если mp3 не найдётся */
 function startSynth(){
@@ -571,7 +573,7 @@ function startSynth(){
     if(!AC) return;
     audioCtx = new AC();
     musicGain = audioCtx.createGain();
-    musicGain.gain.value = .5;
+    musicGain.gain.value = MUSIC_VOL;
     musicGain.connect(audioCtx.destination);
   }
   if(audioCtx.state === 'suspended') audioCtx.resume();
